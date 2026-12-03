@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>Valet Parking</title>
+<style>
+  :root {
+    --bg: #f3f4f6; --card: #ffffff; --ink: #111827; --muted: #6b7280; --line: #e5e7eb;
+    --brand: #111827; --accent: #facc15; --ok: #15803d; --ok-bg: #dcfce7; --warn: #92400e; --warn-bg: #fef3c7;
+    --pend: #374151; --pend-bg: #e5e7eb; --danger: #b91c1c; --danger-bg: #fee2e2; --info: #1d4ed8;
+    --radius: 14px; --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.06);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  .muted { color: var(--muted); }
+  .center { text-align: center; }
+
+  /* Botones */
+  .btn { appearance: none; border: 0; border-radius: 12px; padding: 14px 18px; font-weight: 600; cursor: pointer;
+    background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); display: inline-flex;
+    align-items: center; justify-content: center; gap: 8px; text-decoration: none; min-height: 48px; }
+  .btn:active { transform: scale(.98); }
+  .btn[disabled] { opacity: .55; pointer-events: none; }
+  .btn.block { display: flex; width: 100%; }
+  .btn.big { min-height: 58px; font-size: 18px; }
+  .btn.primary { background: var(--brand); color: #fff; box-shadow: none; }
+  .btn.ok { background: var(--ok); color: #fff; box-shadow: none; }
+  .btn.danger { background: var(--danger); color: #fff; box-shadow: none; }
+  .btn.ghost { background: transparent; box-shadow: none; color: var(--muted); }
+  .btn.accent { background: var(--accent); color: #111; box-shadow: none; }
+  .btn.confirming { background: #f59e0b; color: #111; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+
+  /* Inputs */
+  label.f { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+  .in { width: 100%; border: 1px solid #d1d5db; background: #fff; border-radius: 12px; padding: 13px 14px; font-size: 18px; outline: none; }
+  .in:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(17,24,39,.12); }
+  textarea.in { min-height: 76px; resize: vertical; font-size: 16px; }
+  .in.plate { text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+  .in.keyno { font-size: 26px; font-weight: 800; text-align: center; letter-spacing: .05em; }
+  .chips-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip-q { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+
+  /* Badges */
+  .badge { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
+  .b-PENDIENTE { background: var(--pend-bg); color: var(--pend); }
+  .b-EN_GUARDA { background: var(--warn-bg); color: var(--warn); }
+  .b-ENTREGADO { background: var(--ok-bg); color: var(--ok); }
+
+  /* Carga */
+  .loading { min-height: 100vh; display: grid; place-items: center; }
+  .spinner { width: 36px; height: 36px; border-radius: 50%; border: 4px solid #d1d5db; border-top-color: var(--ink); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------------- Invitado ---------------- */
+  .guest { padding: 20px 16px 40px; }
+  .g-card { background: var(--card); border-radius: 22px; box-shadow: var(--shadow); overflow: hidden; }
+  .g-top { background: var(--brand); color: #fff; padding: 22px 20px 18px; text-align: center; }
+  .g-ev { font-size: 22px; font-weight: 800; line-height: 1.2; }
+  .g-sub { margin-top: 6px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  .g-body { padding: 20px; text-align: center; }
+  .g-hello { font-size: 18px; color: var(--muted); }
+  .g-qr { width: min(78vw, 320px); margin: 14px auto 8px; background: #fff; padding: 10px; border-radius: 12px; border: 1px solid var(--line); }
+  .g-qr svg { display: block; width: 100%; height: auto; }
+  .g-name { font-size: 24px; font-weight: 800; margin-top: 6px; }
+  .g-code { color: var(--muted); margin-top: 2px; letter-spacing: .06em; }
+  .g-status { margin: 16px 0 4px; padding: 12px; border-radius: 12px; font-weight: 600; }
+  .g-steps { text-align: left; margin: 16px 0 0; padding-left: 22px; color: #374151; }
+  .g-steps li { margin: 6px 0; }
+  .g-tip { font-size: 14px; color: var(--muted); margin: 14px 0 0; }
+  .g-staff { display: block; margin: 18px auto 0; font-size: 14px; }
+
+  /* ---------------- Login ---------------- */
+  .login { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+  .login-card { width: 100%; max-width: 380px; background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 28px 22px; text-align: center; }
+  .logo { width: 56px; height: 56px; border-radius: 14px; background: var(--brand); color: var(--accent); display: grid; place-items: center;
+    font-weight: 900; font-size: 30px; margin: 0 auto 12px; }
+  .login h1 { font-size: 22px; margin: 0; }
+  .login .in { text-align: center; font-size: 28px; letter-spacing: .3em; margin: 18px 0 12px; }
+  .err { color: var(--danger); min-height: 22px; font-size: 14px; margin: 4px 0; }
+
+  /* ---------------- Valet ---------------- */
+  .vh { position: sticky; top: 0; z-index: 20; background: var(--brand); color: #fff; padding: 10px 14px 8px; }
+  .vh-row { display: flex; align-items: center; gap: 10px; }
+  .vh-title { font-weight: 800; font-size: 17px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vh-title small { color: var(--accent); font-weight: 700; letter-spacing: .08em; margin-right: 6px; }
+  .vh-btn { background: rgba(255,255,255,.12); border: 0; color: #fff; border-radius: 10px; padding: 8px 12px; font-size: 14px; cursor: pointer; }
+  .vh-stats { display: flex; gap: 14px; font-size: 13px; color: #d1d5db; margin-top: 6px; }
+  .vh-stats b { color: #fff; }
+  .main { padding: 14px 14px calc(96px + var(--safe-b)); }
+  .tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; background: #fff; border-top: 1px solid var(--line);
+    padding: 6px 8px calc(6px + var(--safe-b)); }
+  .tabs .wrap { display: flex; gap: 6px; }
+  .tab { flex: 1; border: 0; background: transparent; border-radius: 12px; padding: 8px 4px; font-size: 13px; font-weight: 600; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+  .tab svg { width: 24px; height: 24px; }
+  .tab.on { color: var(--ink); background: #f3f4f6; }
+
+  /* Escáner */
+  .scanbox { position: relative; background: #000; border-radius: var(--radius); overflow: hidden; aspect-ratio: 1 / 1; max-height: 58vh; margin: 0 auto; width: 100%; }
+  .scanbox video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .scan-frame { position: absolute; inset: 14%; border-radius: 18px; border: 3px solid var(--accent); box-shadow: 0 0 0 9999px rgba(0,0,0,.35); pointer-events: none; }
+  .sr-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+  .scan-msg { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; color: #fff; font-size: 14px; text-shadow: 0 1px 3px #000; }
+  .scan-idle { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #e5e7eb; padding: 24px; }
+  .scan-idle p { margin: 10px 0 16px; font-size: 15px; }
+  .torch { position: absolute; top: 10px; right: 10px; border: 0; border-radius: 999px; width: 44px; height: 44px; background: rgba(0,0,0,.5); color: #fff; font-size: 20px; cursor: pointer; }
+  .torch.on { background: var(--accent); color: #111; }
+  .or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; margin: 14px 0; }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .code-form { display: flex; gap: 8px; margin-top: 10px; }
+  .code-form .in { text-transform: uppercase; letter-spacing: .12em; font-weight: 700; }
+  .note { font-size: 13px; color: var(--muted); margin: 14px 2px 0; }
+  .note.warn { background: var(--warn-bg); color: var(--warn); padding: 10px 12px; border-radius: 10px; }
+
+  /* Tablero */
+  .board-top { position: sticky; top: var(--hh, 70px); z-index: 10; background: var(--bg); padding-bottom: 8px; }
+  .search { position: relative; }
+  .search .in { padding-left: 42px; font-size: 17px; }
+  .search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--muted); }
+  .filters { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .fchip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 12px; font-size: 14px; white-space: nowrap; cursor: pointer; font-weight: 600; color: #374151; }
+  .fchip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .fchip b { font-weight: 800; margin-left: 4px; }
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .item { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; background: var(--card); border-radius: 12px; padding: 12px 14px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.05); cursor: pointer; }
+  .item:active { background: #f9fafb; }
+  .item.ENTREGADO { opacity: .6; }
+  .it-main { flex: 1; min-width: 0; }
+  .it-name { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .it-name b { text-transform: uppercase; }
+  .it-sub { font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .it-sub .pl { font-weight: 700; color: #374151; letter-spacing: .05em; }
+  .keytag { min-width: 54px; text-align: center; background: var(--accent); color: #111; border-radius: 10px; padding: 4px 8px; line-height: 1.1; }
+  .keytag small { display: block; font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+  .keytag b { font-size: 20px; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+  .board-foot { text-align: center; font-size: 12px; color: var(--muted); margin-top: 14px; }
+
+  /* Hoja de vehículo (modal) */
+  .backdrop { position: fixed; inset: 0; background: rgba(17,24,39,.55); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { background: var(--bg); width: 100%; max-width: 560px; max-height: 94vh; overflow-y: auto; border-radius: 22px 22px 0 0;
+    padding: 0 0 calc(18px + var(--safe-b)); animation: up .18s ease-out; }
+  @media (min-width: 600px) { .backdrop { align-items: center; } .sheet { border-radius: 22px; max-height: 90vh; } }
+  @keyframes up { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+  .sh-head { position: sticky; top: 0; background: var(--card); padding: 16px 16px 12px; border-bottom: 1px solid var(--line); display: flex; gap: 10px; align-items: flex-start; z-index: 2; }
+  .sh-head .t { flex: 1; min-width: 0; }
+  .sh-name { font-size: 21px; font-weight: 800; line-height: 1.2; }
+  .sh-meta { margin-top: 6px; display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; flex-wrap: wrap; }
+  .x { border: 0; background: #f3f4f6; width: 40px; height: 40px; border-radius: 999px; font-size: 22px; line-height: 1; cursor: pointer; flex: none; }
+  .sh-body { padding: 14px 16px 4px; }
+  .keybig { background: var(--accent); border-radius: 18px; text-align: center; padding: 14px 10px 12px; }
+  .keybig small { display: block; font-weight: 800; letter-spacing: .2em; font-size: 13px; }
+  .keybig b { display: block; font-size: 64px; line-height: 1; font-weight: 900; margin-top: 4px; word-break: break-all; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .tile { background: var(--card); border-radius: 14px; padding: 12px; }
+  .tile small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .tile b { display: block; font-size: 22px; margin-top: 2px; letter-spacing: .04em; word-break: break-word; }
+  .tile.wide { grid-column: 1 / -1; }
+  .tile.wide b { font-size: 16px; font-weight: 500; letter-spacing: 0; }
+  .alert { border-radius: 14px; padding: 14px; font-weight: 700; margin-bottom: 10px; }
+  .alert.danger { background: var(--danger-bg); color: var(--danger); }
+  .alert.info { background: #dbeafe; color: var(--info); }
+  .actions { display: grid; gap: 10px; margin-top: 16px; }
+  .sk { height: 18px; background: #e5e7eb; border-radius: 8px; margin: 10px 0; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .5; } }
+
+  /* Diálogo y toast */
+  .dlg { background: #fff; border-radius: 18px; width: calc(100% - 32px); max-width: 420px; padding: 20px; margin: auto; align-self: center; }
+  .dlg h3 { margin: 0 0 8px; font-size: 19px; }
+  .dlg p { margin: 0 0 16px; color: #374151; }
+  .toast { position: fixed; left: 50%; bottom: calc(88px + var(--safe-b)); transform: translateX(-50%); z-index: 80; background: var(--ink); color: #fff;
+    padding: 12px 18px; border-radius: 12px; font-weight: 600; box-shadow: var(--shadow); max-width: calc(100% - 32px); text-align: center; }
+  .toast.ok { background: var(--ok); }
+  .toast.err { background: var(--danger); }
+  .menu { position: absolute; right: 12px; top: 52px; background: #fff; color: var(--ink); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; z-index: 40; min-width: 200px; }
+  .menu button { display: block; width: 100%; text-align: left; border: 0; background: #fff; padding: 14px 16px; cursor: pointer; font-size: 15px; }
+  .menu button + button { border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<script type="application/json" id="boot">{}</script>
+
+<!-- ===================== VISTAS ===================== -->
+<div id="vLoading" class="loading"><div class="spinner"></div></div>
+
+<div id="vError" class="login" hidden>
+  <div class="login-card">
+    <div class="logo">P</div>
+    <h1 id="errTitle">Ups</h1>
+    <p class="muted" id="errMsg"></p>
+  </div>
+</div>
+
+<!-- Configuración inicial cuando corre fuera de Apps Script (ej. GitHub Pages) -->
+<div id="vSetup" class="login" hidden>
+  <form class="login-card" id="setupForm" autocomplete="off">
+    <div class="logo">P</div>
+    <h1>Conectar servidor</h1>
+    <p class="muted" style="font-size:14px">Pegá la URL <code>/exec</code> de tu implementación de Google Apps Script (la encontrás en Admin → Configuración).</p>
+    <input class="in" id="apiUrlIn" type="url" placeholder="https://script.google.com/macros/s/.../exec" style="letter-spacing:0;font-size:14px;text-align:left" required>
+    <div class="err" id="setupErr"></div>
+    <button class="btn primary block big" id="setupBtn" type="submit">Conectar</button>
+  </form>
+</div>
+
+<!-- Invitación del invitado -->
+<div id="vGuest" class="guest wrap" hidden>
+  <div class="g-card">
+    <div class="g-top">
+      <div class="g-ev" id="gEvent"></div>
+      <div class="g-sub">Invitación · Valet parking</div>
+    </div>
+    <div class="g-body">
+      <div class="g-hello" id="gHello"></div>
+      <div class="g-qr" id="gQr"></div>
+      <div class="g-name" id="gName"></div>
+      <div class="g-code">Código <b id="gCode"></b></div>
+      <div class="g-status" id="gStatus"></div>
+      <ol class="g-steps">
+        <li>Al llegar, mostrale este QR al valet.</li>
+        <li>Cuando te vayas, mostralo de nuevo y te traemos tu vehículo.</li>
+      </ol>
+      <p class="g-tip">Tip: hacé una captura de pantalla para tenerlo a mano aunque no tengas señal.</p>
+    </div>
+  </div>
+  <button class="btn ghost g-staff" id="gStaff" type="button">Soy del equipo de valet</button>
+</div>
+
+<!-- Login valet -->
+<div id="vLogin" class="login" hidden>
+  <form class="login-card" id="loginForm" autocomplete="off">
+    <div class="logo">P</div>
+    <h1>Ingreso valet</h1>
+    <div class="muted" id="loginEvent"></div>
+    <input class="in" id="pin" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="PIN" maxlength="10" autocomplete="current-password" required>
+    <div class="err" id="loginErr"></div>
+    <button class="btn primary block big" id="loginBtn" type="submit">Ingresar</button>
+    <button class="btn ghost block" id="loginBack" type="button" hidden>Volver a la invitación</button>
+  </form>
+</div>
+
+<!-- App del valet -->
+<div id="vValet" hidden>
+  <header class="vh">
+    <div class="wrap">
+      <div class="vh-row">
+        <div class="vh-title"><small>VALET</small><span id="vEvent"></span></div>
+        <button class="vh-btn" id="menuBtn" type="button" aria-label="Menú">☰</button>
+      </div>
+      <div class="vh-stats">
+        <span>En guarda <b id="stG">–</b></span>
+        <span>Sin ingresar <b id="stP">–</b></span>
+        <span>Entregados <b id="stE">–</b></span>
+      </div>
+    </div>
+    <div class="menu" id="menu" hidden>
+      <button type="button" id="mRefresh">Actualizar datos</button>
+      <button type="button" id="mLogout">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="main wrap">
+    <!-- Escanear -->
+    <section id="tabScan">
+      <div class="scanbox" id="scanbox">
+        <video id="video" playsinline muted autoplay hidden></video>
+        <div class="scan-frame" id="scanFrame" hidden></div>
+        <div class="scan-msg" id="scanMsg" hidden>Apuntá al código QR</div>
+        <button class="torch" id="torchBtn" type="button" hidden aria-label="Linterna">🔦</button>
+        <div class="scan-idle" id="scanIdle">
+          <div>
+            <div style="font-size:44px">📷</div>
+            <p id="scanIdleMsg">Escaneá el QR de la invitación</p>
+            <button class="btn accent" id="camBtn" type="button">Activar cámara</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="or">o</div>
+      <label class="btn block big primary" for="photoIn">📸 Sacar foto del QR</label>
+      <input type="file" id="photoIn" class="sr-input" accept="image/*" capture="environment">
+
+      <form class="code-form" id="codeForm" autocomplete="off">
+        <input class="in" id="codeIn" placeholder="Código (ej. K7P2Q)" maxlength="8" autocapitalize="characters" spellcheck="false">
+        <button class="btn" type="submit">Buscar</button>
+      </form>
+      <p class="note" id="camNote" hidden></p>
+      <p class="note">También podés escanear el QR con la cámara normal del celular: se abre directo la ficha del invitado (si ya ingresaste en este navegador).</p>
+    </section>
+
+    <!-- Tablero -->
+    <section id="tabBoard" hidden>
+      <div class="board-top">
+        <div class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input class="in" id="q" type="search" placeholder="Apellido, nombre, patente o llave" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="filters" id="filters">
+          <button class="fchip on" data-f="ALL" type="button">Todos<b id="fcALL">0</b></button>
+          <button class="fchip" data-f="EN_GUARDA" type="button">En guarda<b id="fcEN_GUARDA">0</b></button>
+          <button class="fchip" data-f="PENDIENTE" type="button">Sin ingresar<b id="fcPENDIENTE">0</b></button>
+          <button class="fchip" data-f="ENTREGADO" type="button">Entregados<b id="fcENTREGADO">0</b></button>
+        </div>
+      </div>
+      <div class="list" id="list"></div>
+      <div class="board-foot"><span id="updatedAt"></span></div>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <div class="wrap">
+      <button class="tab on" data-tab="scan" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>
+        Escanear
+      </button>
+      <button class="tab" data-tab="board" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        Tablero
+      </button>
+      <button class="tab" data-tab="new" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        Sin invitación
+      </button>
+    </div>
+  </nav>
+</div>
+
+<div id="sheetRoot"></div>
+<div id="toastRoot"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
+<script>
+/* ==========================================================================
+ *  CONFIGURACIÓN OPCIONAL
+ *  Si alojás este archivo FUERA de Google (para tener cámara en vivo),
+ *  poné acá la URL /exec de tu implementación de Apps Script.
+ * ======================================================================== */
+const EXTERNAL_API_URL = '';
+
+const JSQR_URL = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+const QUICK_OBS = ['Rayones', 'Abolladura', 'Cristal dañado', 'Objetos de valor a la vista', 'Llave con control remoto'];
+const ESTADO_TXT = { PENDIENTE: 'Sin ingresar', EN_GUARDA: 'En guarda', ENTREGADO: 'Entregado' };
+
+/* ----------------------------- Utilidades ----------------------------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const compact = (s) => norm(s).replace(/[\s\-._]/g, '');
+const fullName = (r) => [r.nombre, r.apellido].filter(Boolean).join(' ') || ('Código ' + r.id);
+const hhmm = (iso) => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }); };
+const badge = (estado) => `<span class="badge b-${esc(estado)}">${esc(ESTADO_TXT[estado] || estado)}</span>`;
+const memStore = {};
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return memStore[k] || null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { memStore[k] = v; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { delete memStore[k]; } }
+};
+function readBoot() {
+  try { return JSON.parse($('boot').textContent) || {}; } catch (e) { return {}; }
+}
+function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { } }
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = resolve; s.onerror = () => reject(new Error('No se pudo cargar ' + src));
+    document.head.appendChild(s);
+  });
+}
+
+/* ------------------------------- API -------------------------------- */
+const IN_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+function normErr(e) {
+  let m = String((e && e.message) || e || 'Error desconocido');
+  m = m.replace(/^(Error|Exception|ScriptError|TypeError):\s*/i, '');
+  const codeMatch = m.match(/^(AUTH|LLAVE_DUPLICADA|CONFLICTO):\s*/);
+  const err = new Error(m.replace(/^(AUTH|LLAVE_DUPLICADA|CONFLICTO):\s*/, ''));
+  err.code = codeMatch ? codeMatch[1] : '';
+  if (/NetworkError|Failed to fetch|HTTP 0|Load failed/i.test(m)) err.message = 'Sin conexión. Revisá la señal y probá de nuevo.';
+  return err;
+}
+function getApiUrl() {
+  return String(EXTERNAL_API_URL || store.get('vp_api_url') || '').trim();
+}
+function api(fn, ...args) {
+  if (IN_GAS) {
+    return new Promise((resolve, reject) => {
+      google.script.run.withSuccessHandler(resolve).withFailureHandler((e) => reject(normErr(e)))[fn](...args);
+    });
+  }
+  const url = getApiUrl();
+  if (!url) return Promise.reject(new Error('Falta configurar EXTERNAL_API_URL en App.html.'));
+  return fetch(url, {
+    method: 'POST', redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ fn, args })
+  }).then((r) => r.json(), (e) => { throw normErr(e); })
+    .then((j) => { if (!j.ok) throw normErr(j.error); return j.data; });
+}
+
+/* ------------------------------ Estado ------------------------------ */
+const BOOT = readBoot();
+const S = {
+  session: null, role: null, eventName: BOOT.eventName || '', t: '',
+  list: [], stats: {}, filter: 'ALL', tab: 'scan', lastLoad: 0, current: null,
+  sheetOpen: false, pollTimer: null
+};
+
+function sessionInfo(tok) {
+  const p = String(tok || '').split('.');
+  if (p.length !== 3 || !(Number(p[1]) > Date.now())) return null;
+  return { role: p[0], exp: Number(p[1]) };
+}
+function loadSession() {
+  for (const k of ['vp_valet_session', 'vp_admin_session']) {
+    const tok = store.get(k);
+    const info = sessionInfo(tok);
+    if (info) { S.session = tok; S.role = info.role; return true; }
+  }
+  return false;
+}
+function saveSession(tok, role) { S.session = tok; S.role = role; store.set('vp_valet_session', tok); }
+function clearSession() { S.session = null; S.role = null; store.del('vp_valet_session'); }
+
+function show(id) {
+  ['vLoading', 'vError', 'vSetup', 'vGuest', 'vLogin', 'vValet'].forEach((v) => { $(v).hidden = v !== id; });
+}
+function fatal(title, msg) { $('errTitle').textContent = title; $('errMsg').textContent = msg; show('vError'); }
+
+/* ------------------------------ Toast / diálogos ------------------------------ */
+let toastTimer = null;
+function toast(msg, kind, ms) {
+  const root = $('toastRoot');
+  root.innerHTML = `<div class="toast ${kind || ''}">${esc(msg)}</div>`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { root.innerHTML = ''; }, ms || 2600);
+}
+function confirmDlg(title, msg, okText, okClass) {
+  return new Promise((resolve) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'backdrop';
+    wrap.style.zIndex = 70;
+    wrap.innerHTML = `<div class="dlg"><h3>${esc(title)}</h3><p>${esc(msg)}</p>
+      <div class="row"><button class="btn" data-a="0" type="button">Cancelar</button>
+      <button class="btn ${okClass || 'primary'}" data-a="1" type="button">${esc(okText || 'Aceptar')}</button></div></div>`;
+    wrap.addEventListener('click', (e) => {
+      const a = e.target.closest('[data-a]');
+      if (a || e.target === wrap) { wrap.remove(); resolve(!!(a && a.dataset.a === '1')); }
+    });
+    document.body.appendChild(wrap);
+  });
+}
+
+/* ------------------------------ QR ------------------------------ */
+function qrSvg(text, margin) {
+  margin = margin == null ? 2 : margin;
+  const q = qrcode(0, 'M');
+  q.addData(text);
+  q.make();
+  const n = q.getModuleCount();
+  let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + margin},${r + margin}h1v1h-1z`;
+  const s = n + margin * 2;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s} ${s}" shape-rendering="crispEdges"><rect width="${s}" height="${s}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+
+/* ============================== INICIO ============================== */
+async function init() {
+  const qs = new URLSearchParams(location.search);
+  if (!IN_GAS) {
+    const apiParam = (qs.get('api') || '').trim();
+    if (apiParam && /^https:\/\/script\.google\.com\//.test(apiParam)) {
+      store.set('vp_api_url', apiParam);
+    }
+    if (!getApiUrl()) {
+      $('setupErr').textContent = '';
+      show('vSetup');
+      setTimeout(() => $('apiUrlIn').focus(), 50);
+      return;
+    }
+  }
+  S.t = BOOT.t || qs.get('t') || '';
+  S.t = S.t.replace(/[^A-Za-z0-9]/g, '');
+  if (BOOT.configured === false) {
+    return fatal('Falta configurar la app', 'El administrador tiene que ejecutar la función setup() en el editor de Apps Script.');
+  }
+  if (!BOOT.eventName && !IN_GAS) {
+    try { const cfg = await api('apiConfig'); S.eventName = cfg.eventName || ''; } catch (e) { /* sigue igual */ }
+  }
+  loadSession();
+  if (S.t) {
+    if (S.session) { enterValet(); openSheet(S.t); }
+    else showGuest(S.t);
+  } else if (S.session) {
+    enterValet();
+  } else {
+    showLogin();
+  }
+}
+
+$('setupForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('setupBtn');
+  const url = $('apiUrlIn').value.trim();
+  $('setupErr').textContent = '';
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(url)) {
+    $('setupErr').textContent = 'La URL debe ser la de implementación (/exec) de Apps Script.';
+    return;
+  }
+  btn.disabled = true;
+  const prev = store.get('vp_api_url');
+  store.set('vp_api_url', url);
+  try {
+    await api('apiConfig');
+    init();
+  } catch (err) {
+    if (prev) store.set('vp_api_url', prev); else store.del('vp_api_url');
+    $('setupErr').textContent = 'No se pudo conectar con esa URL: ' + err.message;
+  } finally { btn.disabled = false; }
+});
+
+/* ============================== INVITADO ============================== */
+async function showGuest(token) {
+  show('vLoading');
+  try {
+    const g = await api('apiGuest', token);
+    S.eventName = g.eventName || S.eventName;
+    document.title = 'Invitación · ' + (S.eventName || 'Valet');
+    $('gEvent').textContent = S.eventName || 'Valet parking';
+    $('gHello').textContent = '¡Hola, ' + (g.nombre || g.apellido || '') + '!';
+    $('gName').textContent = fullName(g);
+    $('gCode').textContent = g.id;
+    $('gQr').innerHTML = qrSvg(g.url, 2);
+    const st = $('gStatus');
+    const msgs = {
+      PENDIENTE: ['Todavía no registramos tu vehículo.', 'var(--pend-bg)', 'var(--pend)'],
+      EN_GUARDA: ['Tu vehículo está en guarda. Mostrá este QR al retirarte.', 'var(--warn-bg)', 'var(--warn)'],
+      ENTREGADO: ['Tu vehículo ya fue entregado. ¡Gracias por venir!', 'var(--ok-bg)', 'var(--ok)']
+    };
+    const m = msgs[g.estado] || msgs.PENDIENTE;
+    st.textContent = m[0]; st.style.background = m[1]; st.style.color = m[2];
+    show('vGuest');
+  } catch (e) {
+    fatal('Invitación no válida', e.message);
+  }
+}
+$('gStaff').addEventListener('click', () => showLogin(true));
+
+/* ============================== LOGIN ============================== */
+function showLogin(fromGuest) {
+  $('loginEvent').textContent = S.eventName || '';
+  $('loginErr').textContent = '';
+  $('loginBack').hidden = !fromGuest;
+  show('vLogin');
+  setTimeout(() => $('pin').focus(), 50);
+}
+$('loginBack').addEventListener('click', () => showGuest(S.t));
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('loginBtn');
+  btn.disabled = true; $('loginErr').textContent = '';
+  try {
+    const r = await api('apiLogin', 'valet', $('pin').value);
+    saveSession(r.session, r.role);
+    S.eventName = r.eventName || S.eventName;
+    $('pin').value = '';
+    enterValet();
+    if (S.t) openSheet(S.t);
+  } catch (err) {
+    $('loginErr').textContent = err.message;
+    $('pin').select();
+  } finally { btn.disabled = false; }
+});
+
+function handleErr(e) {
+  if (e.code === 'AUTH') {
+    stopCamera();
+    closeSheet();
+    clearSession();
+    clearInterval(S.pollTimer);
+    toast(e.message, 'err', 4000);
+    showLogin(false);
+    return true;
+  }
+  return false;
+}
+
+/* ============================== VALET ============================== */
+function enterValet() {
+  $('vEvent').textContent = S.eventName || 'Valet parking';
+  document.title = 'Valet · ' + (S.eventName || 'Parking');
+  show('vValet');
+  setHeaderHeight();
+  setTab(S.t ? 'board' : 'scan', true);
+  loadList(true);
+  clearInterval(S.pollTimer);
+  S.pollTimer = setInterval(() => {
+    if (document.hidden || S.sheetOpen) return;
+    if (S.tab === 'board' || Date.now() - S.lastLoad > 60000) loadList(true);
+  }, 15000);
+}
+
+function setHeaderHeight() {
+  const h = document.querySelector('.vh');
+  if (h) document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px');
+}
+window.addEventListener('resize', setHeaderHeight);
+
+$('menuBtn').addEventListener('click', (e) => { e.stopPropagation(); $('menu').hidden = !$('menu').hidden; });
+document.addEventListener('click', () => { $('menu').hidden = true; });
+$('mRefresh').addEventListener('click', () => { loadList(false); });
+$('mLogout').addEventListener('click', async () => {
+  if (!(await confirmDlg('Cerrar sesión', '¿Querés salir de la app del valet en este dispositivo?', 'Salir', 'danger'))) return;
+  stopCamera(); clearSession(); clearInterval(S.pollTimer); showLogin(false);
+});
+
+document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
+  if (b.dataset.tab === 'new') return openNewSheet();
+  setTab(b.dataset.tab);
+}));
+
+function setTab(tab, silent) {
+  S.tab = tab;
+  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  $('tabScan').hidden = tab !== 'scan';
+  $('tabBoard').hidden = tab !== 'board';
+  window.scrollTo(0, 0);
+  if (tab === 'scan') {
+    if (cam.autostart && !S.sheetOpen) startCamera();
+  } else {
+    stopCamera();
+    if (tab === 'board' && !silent && Date.now() - S.lastLoad > 5000) loadList(true);
+    if (tab === 'board') renderList();
+  }
+}
+
+/* ------------------------------ Datos ------------------------------ */
+async function loadList(quiet) {
+  if (!S.session) return;
+  try {
+    const p = await api('apiValetList', S.session);
+    S.list = p.rows || [];
+    S.eventName = p.eventName || S.eventName;
+    $('vEvent').textContent = S.eventName || 'Valet parking';
+    S.lastLoad = Date.now();
+    updateStats();
+    renderList();
+    $('updatedAt').textContent = 'Actualizado a las ' + new Date().toLocaleTimeString('es-AR', { hour12: false });
+    if (!quiet) toast('Datos actualizados', 'ok', 1500);
+  } catch (e) {
+    if (!handleErr(e) && !quiet) toast(e.message, 'err', 4000);
+  }
+}
+
+function upsertLocal(r) {
+  const i = S.list.findIndex((x) => x.id === r.id);
+  if (i >= 0) S.list[i] = Object.assign({}, S.list[i], r); else S.list.push(r);
+  updateStats();
+  if (S.tab === 'board') renderList();
+}
+
+function updateStats() {
+  const st = { ALL: S.list.length, PENDIENTE: 0, EN_GUARDA: 0, ENTREGADO: 0 };
+  S.list.forEach((r) => { st[r.estado] = (st[r.estado] || 0) + 1; });
+  S.stats = st;
+  $('stG').textContent = st.EN_GUARDA; $('stP').textContent = st.PENDIENTE; $('stE').textContent = st.ENTREGADO;
+  Object.keys(st).forEach((k) => { const el = $('fc' + k); if (el) el.textContent = st[k]; });
+}
+
+/* ------------------------------ Tablero ------------------------------ */
+$('filters').addEventListener('click', (e) => {
+  const b = e.target.closest('.fchip'); if (!b) return;
+  S.filter = b.dataset.f;
+  document.querySelectorAll('.fchip').forEach((x) => x.classList.toggle('on', x === b));
+  renderList();
+});
+let qTimer = null;
+$('q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(renderList, 120); });
+
+function matches(r, terms) {
+  if (!terms.length) return true;
+  const hay = [norm(r.nombre), norm(r.apellido), compact(r.patente), norm(r.llave), norm(r.id), norm(r.obs)].join(' | ');
+  const hayC = compact(r.patente);
+  return terms.every((t) => hay.includes(t) || (t.length >= 3 && hayC.includes(compact(t))));
+}
+
+function renderList() {
+  const box = $('list');
+  if (!box) return;
+  const terms = norm($('q').value).trim().split(/\s+/).filter(Boolean);
+  let rows = S.list.filter((r) => (S.filter === 'ALL' || r.estado === S.filter) && matches(r, terms));
+  rows.sort((a, b) => (a.apellido || '').localeCompare(b.apellido || '', 'es', { sensitivity: 'base' }) ||
+    (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' }));
+  const total = rows.length;
+  const LIMIT = 250;
+  rows = rows.slice(0, LIMIT);
+  if (!total) {
+    box.innerHTML = `<div class="empty">${S.list.length ? 'No hay resultados para esa búsqueda.' : 'Todavía no hay invitados cargados.'}</div>`;
+    return;
+  }
+  box.innerHTML = rows.map((r) => {
+    const side = r.estado === 'EN_GUARDA'
+      ? `<div class="keytag"><small>LLAVE</small><b>${esc(r.llave || '–')}</b></div>`
+      : badge(r.estado);
+    const sub = [r.patente ? `<span class="pl">${esc(r.patente)}</span>` : '', r.llave && r.estado !== 'EN_GUARDA' ? 'Llave ' + esc(r.llave) : '', 'Cód. ' + esc(r.id)]
+      .filter(Boolean).join(' · ');
+    const name = r.apellido ? `<b>${esc(r.apellido)}</b>${r.nombre ? ', ' + esc(r.nombre) : ''}` : esc(r.nombre || 'Sin nombre');
+    return `<button class="item ${esc(r.estado)}" data-id="${esc(r.id)}" type="button">
+      <div class="it-main"><div class="it-name">${name}</div><div class="it-sub">${sub}</div></div>${side}</button>`;
+  }).join('') + (total > LIMIT ? `<div class="empty">Mostrando ${LIMIT} de ${total}. Escribí más letras para filtrar.</div>` : '');
+}
+$('list').addEventListener('click', (e) => {
+  const it = e.target.closest('.item'); if (!it) return;
+  const r = S.list.find((x) => x.id === it.dataset.id);
+  openSheet(it.dataset.id, r);
+});
+
+/* ============================== FICHA DEL VEHÍCULO ============================== */
+function sheetShell(inner) {
+  const root = $('sheetRoot');
+  root.innerHTML = `<div class="backdrop" id="bd"><div class="sheet" id="sheet" role="dialog" aria-modal="true">${inner}</div></div>`;
+  $('bd').addEventListener('click', (e) => { if (e.target.id === 'bd') closeSheet(); });
+  $('sheet').addEventListener('input', () => { S.sheetTouched = true; });
+  S.sheetOpen = true;
+  S.sheetTouched = false;
+  cam.paused = true;
+}
+function closeSheet() {
+  $('sheetRoot').innerHTML = '';
+  S.sheetOpen = false;
+  S.sheetReq = null;
+  S.current = null;
+  // Si la cámara sigue apuntando al mismo QR, no reabrir la ficha enseguida.
+  cam.lastAt = Date.now();
+  if (S.tab === 'scan' && cam.stream) cam.paused = false;
+}
+
+async function openSheet(ref, preloaded) {
+  const req = {};
+  if (preloaded) {
+    sheetShell('');
+    renderSheet(preloaded, 'view');
+  } else {
+    sheetShell(`<div class="sh-head"><div class="t"><div class="sk" style="width:60%"></div><div class="sk" style="width:35%"></div></div>
+      <button class="x" type="button" data-close>×</button></div><div class="sh-body"><div class="sk"></div><div class="sk"></div><div class="sk" style="width:70%"></div></div>`);
+    bindClose();
+  }
+  S.sheetReq = req;
+  try {
+    const r = await api('apiValetGet', S.session, ref);
+    if (!S.sheetOpen || S.sheetReq !== req) return;
+    upsertLocal(r);
+    const cur = S.current;
+    const changed = !cur || ['estado', 'llave', 'patente', 'obs', 'nombre', 'apellido'].some((k) => cur[k] !== r[k]);
+    // Si el valet ya empezó a escribir, no le pisamos el formulario.
+    if (!preloaded || (changed && !S.sheetTouched)) renderSheet(r, 'view');
+  } catch (e) {
+    if (handleErr(e)) return;
+    if (!S.sheetOpen || S.sheetReq !== req) return;
+    if (preloaded) { toast(e.message, 'err', 4000); return; }
+    vibrate([60, 60, 60]);
+    sheetShell(`<div class="sh-head"><div class="t"><div class="sh-name">No encontrado</div></div><button class="x" type="button" data-close>×</button></div>
+      <div class="sh-body"><div class="alert danger">${esc(e.message)}</div>
+      <div class="actions"><button class="btn block big" type="button" data-close>Volver</button></div></div>`);
+    bindClose();
+  }
+}
+
+function bindClose() {
+  document.querySelectorAll('#sheet [data-close]').forEach((b) => b.addEventListener('click', closeSheet));
+}
+
+function renderSheet(r, mode) {
+  S.current = r;
+  S.sheetMode = mode;
+  if (mode !== 'view') S.sheetTouched = true;
+  const head = `<div class="sh-head"><div class="t"><div class="sh-name">${esc(fullName(r))}</div>
+      <div class="sh-meta">${badge(r.estado)}<span>Código ${esc(r.id)}</span></div></div>
+      <button class="x" type="button" data-close aria-label="Cerrar">×</button></div>`;
+  let body = '';
+  const showForm = r.estado === 'PENDIENTE' || mode === 'edit' || mode === 'reingreso';
+
+  if (showForm) {
+    const isIn = r.estado !== 'EN_GUARDA';
+    const title = mode === 'edit' ? 'Editar datos' : (r.estado === 'ENTREGADO' ? 'Nuevo ingreso' : 'Registrar ingreso');
+    body = `<div class="sh-body">
+      ${r.estado === 'PENDIENTE' ? '<div class="alert info">Invitación válida. Completá los datos del vehículo.</div>' : ''}
+      <form id="vehForm" autocomplete="off">
+        <label class="f" for="fLlave">N° de llave *</label>
+        <input class="in keyno" id="fLlave" value="${esc(r.llave)}" inputmode="numeric" required>
+        <label class="f" for="fPatente">Patente</label>
+        <input class="in plate" id="fPatente" value="${esc(r.patente)}" autocapitalize="characters" spellcheck="false" placeholder="AB 123 CD">
+        <label class="f" for="fObs">Observación</label>
+        <textarea class="in" id="fObs" placeholder="Daños, objetos, aclaraciones…">${esc(r.obs)}</textarea>
+        <div class="chips-quick">${QUICK_OBS.map((o) => `<button type="button" class="chip-q" data-obs="${esc(o)}">+ ${esc(o)}</button>`).join('')}</div>
+        <div class="actions">
+          <button class="btn ${isIn ? 'primary' : 'primary'} block big" id="saveBtn" type="submit">${mode === 'edit' ? 'Guardar cambios' : '✓ ' + title}</button>
+          ${mode === 'edit' || mode === 'reingreso' ? '<button class="btn block" type="button" id="cancelEdit">Cancelar</button>' : '<button class="btn ghost block" type="button" data-close>Cancelar</button>'}
+        </div>
+      </form></div>`;
+  } else if (r.estado === 'EN_GUARDA') {
+    body = `<div class="sh-body">
+      <div class="keybig"><small>LLAVE</small><b>${esc(r.llave || '–')}</b></div>
+      <div class="tiles">
+        <div class="tile"><small>Patente</small><b>${esc(r.patente || '—')}</b></div>
+        <div class="tile"><small>Ingresó</small><b>${esc(hhmm(r.ingreso) || '—')}</b></div>
+        ${r.obs ? `<div class="tile wide"><small>Observación</small><b>${esc(r.obs)}</b></div>` : ''}
+      </div>
+      <div class="actions">
+        <button class="btn ok block big" id="deliverBtn" type="button">Entregar vehículo</button>
+        <button class="btn block" id="editBtn" type="button">Editar datos</button>
+      </div></div>`;
+  } else {
+    body = `<div class="sh-body">
+      <div class="alert danger">⚠ Vehículo YA ENTREGADO${r.egreso ? ' a las ' + esc(hhmm(r.egreso)) : ''}.</div>
+      <div class="tiles">
+        <div class="tile"><small>Llave</small><b>${esc(r.llave || '—')}</b></div>
+        <div class="tile"><small>Patente</small><b>${esc(r.patente || '—')}</b></div>
+        <div class="tile"><small>Ingresó</small><b>${esc(hhmm(r.ingreso) || '—')}</b></div>
+        <div class="tile"><small>Entregado</small><b>${esc(hhmm(r.egreso) || '—')}</b></div>
+        ${r.obs ? `<div class="tile wide"><small>Observación</small><b>${esc(r.obs)}</b></div>` : ''}
+      </div>
+      <div class="actions">
+        <button class="btn block" id="undoBtn" type="button">Deshacer entrega (volver a guarda)</button>
+        <button class="btn block" id="reBtn" type="button">Registrar un nuevo ingreso</button>
+      </div></div>`;
+  }
+  $('sheet').innerHTML = head + body;
+  bindClose();
+
+  const form = $('vehForm');
+  if (form) {
+    form.addEventListener('submit', (e) => { e.preventDefault(); submitVehicle(r, mode === 'edit' ? 'apiValetUpdate' : 'apiValetCheckIn', false); });
+    form.querySelectorAll('[data-obs]').forEach((b) => b.addEventListener('click', () => {
+      const ta = $('fObs');
+      ta.value = ta.value.trim() ? ta.value.trim().replace(/[.,;]$/, '') + ', ' + b.dataset.obs.toLowerCase() : b.dataset.obs;
+    }));
+    const ce = $('cancelEdit');
+    if (ce) ce.addEventListener('click', () => renderSheet(r, 'view'));
+    if (!r.llave) setTimeout(() => $('fLlave').focus(), 80);
+  }
+  const deliver = $('deliverBtn');
+  if (deliver) {
+    let armed = false, t = null;
+    deliver.addEventListener('click', () => {
+      if (!armed) {
+        armed = true; deliver.classList.add('confirming'); deliver.textContent = 'Tocá de nuevo para confirmar';
+        t = setTimeout(() => { armed = false; deliver.classList.remove('confirming'); deliver.textContent = 'Entregar vehículo'; }, 4000);
+        return;
+      }
+      clearTimeout(t);
+      doAction(deliver, 'apiValetCheckOut', r, 'Entregado: ' + fullName(r));
+    });
+  }
+  const eb = $('editBtn'); if (eb) eb.addEventListener('click', () => renderSheet(r, 'edit'));
+  const ub = $('undoBtn'); if (ub) ub.addEventListener('click', async () => {
+    if (await confirmDlg('Deshacer entrega', 'El vehículo vuelve a figurar en guarda. ¿Continuar?', 'Deshacer')) doAction(ub, 'apiValetUndo', r, 'Entrega deshecha');
+  });
+  const rb = $('reBtn'); if (rb) rb.addEventListener('click', () => renderSheet(r, 'reingreso'));
+}
+
+async function submitVehicle(r, fn, force) {
+  const btn = $('saveBtn');
+  const data = { llave: $('fLlave').value.trim(), patente: $('fPatente').value.trim().toUpperCase(), obs: $('fObs').value.trim() };
+  if (!data.llave) { toast('Ingresá el número de llave', 'err'); $('fLlave').focus(); return; }
+  btn.disabled = true;
+  try {
+    const res = await api(fn, S.session, r.id, data, force);
+    upsertLocal(res);
+    vibrate(80);
+    toast(fn === 'apiValetUpdate' ? 'Datos actualizados' : `Ingreso registrado · Llave ${res.llave}`, 'ok');
+    if (fn === 'apiValetUpdate') renderSheet(res, 'view'); else closeSheet();
+  } catch (e) {
+    btn.disabled = false;
+    if (handleErr(e)) return;
+    if (e.code === 'LLAVE_DUPLICADA') {
+      if (await confirmDlg('Llave repetida', e.message + ' ¿Asignarla igual?', 'Asignar igual', 'danger')) submitVehicle(r, fn, true);
+      return;
+    }
+    if (e.code === 'CONFLICTO') { toast(e.message, 'err', 5000); openSheet(r.id); return; }
+    toast(e.message, 'err', 4500);
+  }
+}
+
+async function doAction(btn, fn, r, okMsg) {
+  btn.disabled = true;
+  try {
+    const res = await api(fn, S.session, r.id);
+    upsertLocal(res);
+    vibrate(80);
+    toast(okMsg, 'ok');
+    if (fn === 'apiValetUndo') renderSheet(res, 'view'); else closeSheet();
+  } catch (e) {
+    btn.disabled = false;
+    if (handleErr(e)) return;
+    toast(e.message, 'err', 5000);
+    if (e.code === 'CONFLICTO') openSheet(r.id);
+  }
+}
+
+/* ------------------------------ Alta sin invitación ------------------------------ */
+function openNewSheet() {
+  sheetShell(`<div class="sh-head"><div class="t"><div class="sh-name">Ingreso sin invitación</div>
+      <div class="sh-meta">Para invitados que no están en la nómina</div></div>
+      <button class="x" type="button" data-close>×</button></div>
+    <div class="sh-body"><form id="newForm" autocomplete="off">
+      <div class="row">
+        <div><label class="f" for="nNombre">Nombre</label><input class="in" id="nNombre" autocapitalize="words"></div>
+        <div><label class="f" for="nApellido">Apellido</label><input class="in" id="nApellido" autocapitalize="words"></div>
+      </div>
+      <label class="f" for="nLlave">N° de llave *</label>
+      <input class="in keyno" id="nLlave" inputmode="numeric" required>
+      <label class="f" for="nPatente">Patente</label>
+      <input class="in plate" id="nPatente" autocapitalize="characters" spellcheck="false" placeholder="AB 123 CD">
+      <label class="f" for="nObs">Observación</label>
+      <textarea class="in" id="nObs" placeholder="Daños, objetos, aclaraciones…"></textarea>
+      <div class="actions"><button class="btn primary block big" id="newBtn" type="submit">✓ Registrar ingreso</button>
+      <button class="btn ghost block" type="button" data-close>Cancelar</button></div>
+    </form></div>`);
+  bindClose();
+  stopCamera();
+  setTimeout(() => $('nNombre').focus(), 80);
+  $('newForm').addEventListener('submit', (e) => { e.preventDefault(); submitNew(false); });
+}
+async function submitNew(force) {
+  const data = { nombre: $('nNombre').value.trim(), apellido: $('nApellido').value.trim(), llave: $('nLlave').value.trim(),
+    patente: $('nPatente').value.trim().toUpperCase(), obs: $('nObs').value.trim() };
+  if (!data.nombre && !data.apellido) { toast('Ingresá el nombre o el apellido', 'err'); return; }
+  if (!data.llave) { toast('Ingresá el número de llave', 'err'); return; }
+  const btn = $('newBtn'); btn.disabled = true;
+  try {
+    const res = await api('apiValetCreate', S.session, data, force);
+    upsertLocal(res);
+    vibrate(80);
+    toast(`Ingreso registrado · Llave ${res.llave}`, 'ok');
+    closeSheet();
+    if (S.tab === 'scan') startCamera();
+  } catch (e) {
+    btn.disabled = false;
+    if (handleErr(e)) return;
+    if (e.code === 'LLAVE_DUPLICADA') {
+      if (await confirmDlg('Llave repetida', e.message + ' ¿Asignarla igual?', 'Asignar igual', 'danger')) submitNew(true);
+      return;
+    }
+    toast(e.message, 'err', 4500);
+  }
+}
+
+/* ============================== ESCÁNER ============================== */
+const cam = { stream: null, track: null, raf: 0, last: 0, busy: false, paused: false, autostart: true,
+  detector: null, detectorChecked: false, lastText: '', lastAt: 0, torch: false, blocked: false };
+const video = $('video');
+const work = document.createElement('canvas');
+const wctx = work.getContext('2d', { willReadFrequently: true });
+
+function cameraPolicyBlocked() {
+  try {
+    const pol = document.permissionsPolicy || document.featurePolicy;
+    return !!(pol && typeof pol.allowsFeature === 'function' && !pol.allowsFeature('camera'));
+  } catch (e) { return false; }
+}
+
+async function getDetector() {
+  if (cam.detectorChecked) return cam.detector;
+  cam.detectorChecked = true;
+  try {
+    if ('BarcodeDetector' in window) {
+      const f = await BarcodeDetector.getSupportedFormats();
+      if (f.includes('qr_code')) cam.detector = new BarcodeDetector({ formats: ['qr_code'] });
+    }
+  } catch (e) { cam.detector = null; }
+  if (!cam.detector && !window.jsQR) await loadScript(JSQR_URL);
+  return cam.detector;
+}
+
+function setCamUi(state, msg) {
+  const live = state === 'live';
+  video.hidden = !live;
+  $('scanFrame').hidden = !live;
+  $('scanMsg').hidden = !live;
+  $('scanIdle').hidden = live;
+  $('torchBtn').hidden = !(live && cam.track && cam.track.getCapabilities && (cam.track.getCapabilities() || {}).torch);
+  if (!live) {
+    $('scanIdleMsg').textContent = msg || 'Escaneá el QR de la invitación';
+    $('camBtn').hidden = state === 'blocked';
+    $('camBtn').textContent = state === 'starting' ? 'Activando…' : 'Activar cámara';
+    $('camBtn').disabled = state === 'starting';
+  }
+}
+
+async function startCamera() {
+  if (S.tab !== 'scan' || S.sheetOpen) return;
+  if (cam.stream) { cam.paused = false; return; }
+  if (cam.blocked || cameraPolicyBlocked()) {
+    cam.blocked = true; cam.autostart = false;
+    setCamUi('blocked', 'La cámara en vivo no está disponible acá.');
+    const n = $('camNote');
+    n.hidden = false; n.className = 'note warn';
+    n.textContent = 'Google bloquea la cámara en vivo dentro de Apps Script. Usá "Sacar foto del QR" (funciona siempre) o escaneá con la cámara del celular.';
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    cam.blocked = true; setCamUi('blocked', 'Este navegador no permite usar la cámara en vivo.'); return;
+  }
+  setCamUi('starting');
+  try {
+    getDetector().catch(() => {});
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+    });
+    if (S.tab !== 'scan') { stream.getTracks().forEach((t) => t.stop()); setCamUi('idle'); return; }
+    cam.stream = stream;
+    cam.track = stream.getVideoTracks()[0];
+    video.srcObject = stream;
+    await video.play().catch(() => {});
+    cam.paused = S.sheetOpen;
+    cam.autostart = true;
+    $('camNote').hidden = true;
+    setCamUi('live');
+    loop();
+  } catch (e) {
+    stopCamera();
+    const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+    cam.autostart = false;
+    if (denied) cam.blocked = true;
+    setCamUi(denied ? 'blocked' : 'idle', denied ? 'No hay permiso para usar la cámara en vivo.' : 'No se pudo iniciar la cámara.');
+    const n = $('camNote');
+    n.hidden = false; n.className = 'note warn';
+    n.textContent = denied
+      ? 'Usá "Sacar foto del QR" (funciona siempre) o escaneá con la cámara del celular. Si querés probar de nuevo, habilitá la cámara para este sitio en el navegador.'
+      : 'Probá de nuevo o usá "Sacar foto del QR".';
+  }
+}
+
+function stopCamera() {
+  cancelAnimationFrame(cam.raf);
+  if (cam.stream) cam.stream.getTracks().forEach((t) => t.stop());
+  cam.stream = null; cam.track = null; cam.torch = false;
+  $('torchBtn').classList.remove('on');
+  video.srcObject = null;
+  if (!cam.blocked) setCamUi('idle');
+}
+
+function loop() {
+  if (!cam.stream) return;
+  cam.raf = requestAnimationFrame(loop);
+  const now = performance.now();
+  if (cam.paused || cam.busy || now - cam.last < 130 || video.readyState < 2) return;
+  cam.last = now;
+  cam.busy = true;
+  decodeSource(video, video.videoWidth, video.videoHeight, true)
+    .then((txt) => { if (txt) onScanText(txt); })
+    .catch(() => {})
+    .finally(() => { cam.busy = false; });
+}
+
+/** Decodifica un QR desde video, imagen o bitmap. Usa BarcodeDetector si existe, sino jsQR. */
+async function decodeSource(src, w, h, isVideo) {
+  const det = await getDetector();
+  if (det) {
+    try { const codes = await det.detect(src); if (codes && codes.length) return codes[0].rawValue; } catch (e) { /* sigue con jsQR */ }
+    if (isVideo) return null;
+  }
+  if (!window.jsQR) await loadScript(JSQR_URL);
+  const tries = isVideo ? [{ crop: 0.8, max: 640 }] : [{ crop: 1, max: 1000 }, { crop: 0.7, max: 900 }, { crop: 1, max: 1600 }, { crop: 1, max: 600 }];
+  for (const t of tries) {
+    const cw = w * t.crop, ch = h * t.crop;
+    const sx = (w - cw) / 2, sy = (h - ch) / 2;
+    const scale = Math.min(1, t.max / Math.max(cw, ch));
+    work.width = Math.round(cw * scale); work.height = Math.round(ch * scale);
+    wctx.drawImage(src, sx, sy, cw, ch, 0, 0, work.width, work.height);
+    const img = wctx.getImageData(0, 0, work.width, work.height);
+    const res = jsQR(img.data, img.width, img.height, { inversionAttempts: isVideo ? 'dontInvert' : 'attemptBoth' });
+    if (res && res.data) return res.data;
+  }
+  return null;
+}
+
+/** Interpreta lo leído: link de invitación (…?t=TOKEN), token suelto o código corto. */
+function parseScan(txt) {
+  txt = String(txt || '').trim();
+  const m = txt.match(/[?&]t=([A-Za-z0-9]+)/);
+  if (m) return m[1];
+  if (/^[A-Za-z0-9]{12,40}$/.test(txt)) return txt;
+  if (/^[A-Za-z0-9]{4,8}$/.test(txt)) return txt.toUpperCase();
+  return null;
+}
+
+function onScanText(txt) {
+  const ref = parseScan(txt);
+  const now = Date.now();
+  if (txt === cam.lastText && now - cam.lastAt < 4000) return;
+  cam.lastText = txt; cam.lastAt = now;
+  if (!ref) { vibrate([40, 40, 40]); toast('Ese QR no es una invitación de este evento', 'err'); return; }
+  vibrate(70);
+  openSheet(ref);
+}
+
+$('camBtn').addEventListener('click', () => { cam.autostart = true; startCamera(); });
+$('torchBtn').addEventListener('click', async () => {
+  if (!cam.track) return;
+  try {
+    cam.torch = !cam.torch;
+    await cam.track.applyConstraints({ advanced: [{ torch: cam.torch }] });
+    $('torchBtn').classList.toggle('on', cam.torch);
+  } catch (e) { cam.torch = false; toast('La linterna no está disponible', 'err'); }
+});
+
+$('photoIn').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  toast('Leyendo QR…', '', 6000);
+  try {
+    let src, w, h;
+    if (window.createImageBitmap) {
+      src = await createImageBitmap(file); w = src.width; h = src.height;
+    } else {
+      src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); });
+      w = src.naturalWidth; h = src.naturalHeight;
+    }
+    const txt = await decodeSource(src, w, h, false);
+    $('toastRoot').innerHTML = '';
+    if (!txt) { vibrate([40, 40, 40]); toast('No se pudo leer el QR. Probá más cerca, sin reflejos y con buena luz.', 'err', 4500); return; }
+    cam.lastText = '';
+    onScanText(txt);
+  } catch (err) {
+    toast('No se pudo procesar la foto.', 'err');
+  }
+});
+
+$('codeForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = $('codeIn').value.trim().toUpperCase();
+  if (!v) return;
+  $('codeIn').value = '';
+  $('codeIn').blur();
+  openSheet(v);
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopCamera();
+  else if ($('vValet') && !$('vValet').hidden) {
+    if (S.tab === 'scan' && cam.autostart && !S.sheetOpen) startCamera();
+    if (Date.now() - S.lastLoad > 10000) loadList(true);
+  }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.sheetOpen) closeSheet(); });
+
+init();
+</script>
+</body>
+</html>
